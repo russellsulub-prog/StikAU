@@ -1,0 +1,8 @@
+{
+  "appId": "com.soundstick.studio",
+  "appName": "SoundStick Studio",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}

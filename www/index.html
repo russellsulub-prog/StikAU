@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SoundStick Studio — Stickers con Audio para WhatsApp</title>
+  <style>
+    :root {
+      --bg-app: #0b141a;
+      --bg-panel: #111b21;
+      --bg-card: #202c33;
+      --bg-input: #2a3942;
+      --accent: #00a884;
+      --accent-hover: #06cf9c;
+      --danger: #f15c6d;
+      --text-main: #e9edef;
+      --text-muted: #8696a0;
+      --border: #2a3942;
+      --wa-bubble: #005c4b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg-app); color: var(--text-main); min-height: 100vh; padding-bottom: 40px; }
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px; background: var(--accent);
+      display: grid; place-items: center; font-size: 20px; color: #0b141a; font-weight: 800;
+    }
+    .brand h1 { font-size: 1.05rem; font-weight: 700; }
+    .brand p { font-size: 0.75rem; color: var(--text-muted); }
+    .container {
+      max-width: 1200px;
+      margin: 18px auto;
+      padding: 0 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel h2 {
+      font-size: 0.98rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .canvas-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 320px;
+      margin: 0 auto;
+      border-radius: 12px;
+      background-image:
+        linear-gradient(45deg, #1b2830 25%, transparent 25%),
+        linear-gradient(-45deg, #1b2830 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1b2830 75%),
+        linear-gradient(-45deg, transparent 75%, #1b2830 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-color: #131f26;
+      border: 2px dashed var(--border);
+      overflow: hidden;
+      position: relative;
+      touch-action: none;
+    }
+    #stickerCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .control-group { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 0.8rem; color: var(--text-muted); }
+    input[type="text"], select {
+      background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 0.9rem; width: 100%;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    button, .btn-file {
+      background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 12px; font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; transition: 0.15s; text-align: center;
+    }
+    button:hover, .btn-file:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #0b141a; border: none; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: var(--danger); color: #fff; border: none; }
+    .btn-pill { padding: 6px 10px; font-size: 0.8rem; border-radius: 999px; }
+    .btn-pill.active { background: var(--accent); color: #0b141a; border-color: var(--accent); }
+    .emoji-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .emoji-btn { font-size: 1.25rem; padding: 5px 8px; background: var(--bg-input); }
+    #waveCanvas {
+      width: 100%; height: 84px; background: #0b141a; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .chat-sim {
+      background: #0b141a;
+      background-image: radial-gradient(#1c2c35 1px, transparent 1px);
+      background-size: 18px 18px;
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 230px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 10px;
+      border: 1px solid var(--border);
+    }
+    .msg-in {
+      align-self: flex-start;
+      background: var(--bg-card);
+      padding: 8px 12px;
+      border-radius: 0 12px 12px 12px;
+      font-size: 0.85rem;
+      max-width: 80%;
+    }
+    .sticker-msg {
+      align-self: flex-end;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .sticker-preview-box {
+      width: 148px; height: 148px; position: relative;
+      display: grid; place-items: center;
+      transition: transform 0.15s;
+    }
+    .sticker-preview-box.playing { animation: bounce 0.45s infinite alternate; }
+    @keyframes bounce {
+      from { transform: scale(1) rotate(-2deg); }
+      to { transform: scale(1.07) rotate(2deg); }
+    }
+    .sticker-preview-box img { width: 100%; height: 100%; object-fit: contain; }
+    .audio-badge {
+      position: absolute; bottom: 4px; right: 4px;
+      background: rgba(0, 168, 132, 0.92); color: #0b141a;
+      font-size: 0.72rem; font-weight: 800; padding: 3px 7px; border-radius: 999px;
+    }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: var(--accent); color: #0b141a; padding: 10px 18px; border-radius: 999px;
+      font-weight: 700; font-size: 0.85rem; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      opacity: 0; pointer-events: none; transition: 0.25s; z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+    .gallery-item {
+      background: var(--bg-card); border-radius: 10px; padding: 6px; cursor: pointer;
+      border: 1px solid var(--border); text-align: center;
+    }
+    .gallery-item img { width: 100%; aspect-ratio: 1/1; object-fit: contain; }
+    .hint { font-size: 0.78rem; color: var(--text-muted); line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🔊</div>
+      <div>
+        <h1>SoundStick Studio</h1>
+        <p>Stickers 512×512 con audio para WhatsApp</p>
+      </div>
+    </div>
+    <button class="btn-primary btn-pill" id="saveSessionBtn">+ Guardar</button>
+  </header>
+
+  <main class="container">
+    <!-- PANEL 1: EDITOR VISUAL -->
+    <section class="panel">
+      <h2>🎨 1. Editor de Sticker</h2>
+      <div class="canvas-wrap" id="dropZone">
+        <canvas id="stickerCanvas" width="512" height="512"></canvas>
+      </div>
+
+      <div class="row">
+        <label class="btn-file" style="flex:1;">
+          📁 Subir imagen
+          <input type="file" id="imgInput" accept="image/*" hidden />
+        </label>
+        <button id="clearImgBtn">🗑️ Limpiar</button>
+      </div>
+
+      <div class="control-group">
+        <label>Plantillas rápidas</label>
+        <div class="emoji-bar" id="templateBar">
+          <button class="emoji-btn" data-tpl="😂">😂</button>
+          <button class="emoji-btn" data-tpl="🔥">🔥</button>
+          <button class="emoji-btn" data-tpl="💀">💀</button>
+          <button class="emoji-btn" data-tpl="😎">😎</button>
+          <button class="emoji-btn" data-tpl="🤯">🤯</button>
+          <button class="emoji-btn" data-tpl="🥳">🥳</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <button class="btn-pill active" data-shape="original">Original</button>
+        <button class="btn-pill" data-shape="circle">Círculo</button>
+        <button class="btn-pill" data-shape="rounded">Redondeado</button>
+        <label style="display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--text-main);">
+          <input type="checkbox" id="borderToggle" checked /> Borde blanco
+        </label>
+      </div>
+
+      <div class="control-group">
+        <label>Zoom de imagen (<span id="zoomVal">100</span>%)</label>
+        <input type="range" id="zoomRange" min="50" max="220" value="100" />
+      </div>
+
+      <div class="row">
+        <input type="text" id="topText" placeholder="Texto superior (opcional)" style="flex:1;" />
+        <input type="text" id="bottomText" placeholder="Texto inferior (opcional)" style="flex:1;" />
+      </div>
+
+      <div class="control-group">
+        <label>Añadir emoji decorativo (arrástralo en el lienzo)</label>
+        <div class="emoji-bar" id="decorBar">
+          <button class="emoji-btn" data-add="✨">✨</button>
+          <button class="emoji-btn" data-add="💥">💥</button>
+          <button class="emoji-btn" data-add="❤️">❤️</button>
+          <button class="emoji-btn" data-add="👑">👑</button>
+          <button class="emoji-btn" data-add="🎵">🎵</button>
+          <button class="btn-pill" id="clearDecorBtn">Quitar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: ESTUDIO DE AUDIO -->
+    <section class="panel">
+      <h2>🎙️ 2. Estudio de Audio</h2>
+      <canvas id="waveCanvas" width="400" height="84"></canvas>
+
+      <div class="row">
+        <button class="btn-danger" id="recBtn" style="flex:1;">⏺️ Grabar voz (máx. 10s)</button>
+        <label class="btn-file" style="flex:1;">
+          🎵 Subir audio
+          <input type="file" id="audioInput" accept="audio/*" hidden />
+        </label>
+      </div>
+
+      <div class="control-group">
+        <label>Efectos sintetizados listos para usar</label>
+        <div class="row" id="sfxBar">
+          <button class="btn-pill" data-sfx="tada">🎉 Ta-da</button>
+          <button class="btn-pill" data-sfx="boing">🦘 Boing</button>
+          <button class="btn-pill" data-sfx="badum">🥁 Ba-dum-tss</button>
+          <button class="btn-pill" data-sfx="sad">🎺 Triste</button>
+          <button class="btn-pill" data-sfx="horn">📣 Bocina</button>
+          <button class="btn-pill" data-sfx="pop">🫧 Pop</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Recorte inicio: <span id="trimStartVal">0.0</span>s | Fin: <span id="trimEndVal">0.0</span>s</label>
+        <input type="range" id="trimStart" min="0" max="100" value="0" />
+        <input type="range" id="trimEnd" min="0" max="100" value="100" />
+      </div>
+
+      <div class="control-group">
+        <label>Volumen (<span id="volVal">100</span>%)</label>
+        <input type="range" id="volRange" min="10" max="200" value="100" />
+      </div>
+
+      <div class="row">
+        <button class="btn-primary" id="playAudioBtn" style="flex:1;">▶️ Reproducir audio</button>
+        <button id="stopAudioBtn">⏹️ Detener</button>
+      </div>
+      <p class="hint" id="audioStatus">Sin audio cargado aún. Graba tu voz o toca un efecto arriba.</p>
+    </section>
+
+    <!-- PANEL 3: SIMULADOR Y EXPORTACIÓN -->
+    <section class="panel">
+      <h2>💬 3. Vista Previa y Exportar</h2>
+      <div class="chat-sim">
+        <div class="msg-in">¡Manda ese sticker con sonido! 👀</div>
+        <div class="sticker-msg" id="simSticker" title="Toca para escuchar">
+          <div class="sticker-preview-box" id="simBox">
+            <img id="simImg" alt="Vista previa del sticker" />
+            <span class="audio-badge" id="simBadge">🔊 Toca</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <button class="btn-primary" id="exportWebpBtn">🖼️ Exportar Sticker (.webp 512×512)</button>
+        <button id="exportWavBtn">🎧 Exportar Audio recortado (.wav)</button>
+        <button id="exportWebmBtn">🎬 Exportar Video con Audio (.webm)</button>
+      </div>
+
+      <p class="hint">
+        <strong>Tip para WhatsApp:</strong> WhatsApp solo acepta stickers sin audio (<code>.webp</code>). Para compartir el sticker <em>con</em> sonido en un chat, exporta el <code>.webm</code> (o envía el <code>.webp</code> seguido del <code>.wav</code>). En Android, los botones abrirán el menú nativo para compartir directo a WhatsApp.
+      </p>
+
+      <div class="control-group">
+        <label>Galería de esta sesión</label>
+        <div class="gallery" id="gallery"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">Listo</div>
+
+  <script>
+    const canvas = document.getElementById('stickerCanvas');
+    const ctx = canvas.getContext('2d');
+    const waveCanvas = document.getElementById('waveCanvas');
+    const wctx = waveCanvas.getContext('2d');
+
+    const state = {
+      img: null,
+      templateEmoji: '😂',
+      shape: 'original',
+      border: true,
+      zoom: 1,
+      topText: '',
+      bottomText: '',
+      decors: [],
+      draggingIdx: -1,
+      audioBuffer: null,
+      trimStartPct: 0,
+      trimEndPct: 100,
+      volume: 1,
+      activeSource: null,
+      mediaRecorder: null,
+      recChunks: [],
+      isRecording: false,
+      sessionItems: []
+    };
+
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._tm);
+      showToast._tm = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    // --- CANVAS RENDER ---
+    function drawRoundedRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function renderSticker() {
+      ctx.clearRect(0, 0, 512, 512);
+
+      const contentCanvas = document.createElement('canvas');
+      contentCanvas.width = 512;
+      contentCanvas.height = 512;
+      const cctx = contentCanvas.getContext('2d');
+
+      const pad = 28;
+      const size = 512 - pad * 2;
+
+      cctx.save();
+      if (state.shape === 'circle') {
+        cctx.beginPath();
+        cctx.arc(256, 256, size / 2, 0, Math.PI * 2);
+        cctx.clip();
+      } else if (state.shape === 'rounded') {
+        drawRoundedRect(cctx, pad, pad, size, size, 64);
+        cctx.clip();
+      }
+
+      if (state.img) {
+        const ratio = Math.max(size / state.img.width, size / state.img.height) * state.zoom;
+        const dw = state.img.width * ratio;
+        const dh = state.img.height * ratio;
+        cctx.drawImage(state.img, 256 - dw / 2, 256 - dh / 2, dw, dh);
+      } else {
+        cctx.fillStyle = '#1f2c34';
+        if (state.shape !== 'original') cctx.fillRect(0, 0, 512, 512);
+        cctx.font = `${Math.round(280 * state.zoom)}px sans-serif`;
+        cctx.textAlign = 'center';
+        cctx.textBaseline = 'middle';
+        cctx.fillText(state.templateEmoji, 256, 272);
+      }
+      cctx.restore();
+
+      // Draw text & decors onto contentCanvas so die-cut border wraps them too
+      const drawStrokeText = (txt, y) => {
+        if (!txt.trim()) return;
+        cctx.save();
+        cctx.font = '900 50px Impact, "Arial Black", sans-serif';
+        cctx.textAlign = 'center';
+        cctx.textBaseline = 'middle';
+        cctx.lineWidth = 10;
+        cctx.strokeStyle = '#000';
+        cctx.fillStyle = '#fff';
+        cctx.strokeText(txt.toUpperCase(), 256, y, 450);
+        cctx.fillText(txt.toUpperCase(), 256, y, 450);
+        cctx.restore();
+      };
+      drawStrokeText(state.topText, 64);
+      drawStrokeText(state.bottomText, 448);
+
+      state.decors.forEach(d => {
+        cctx.font = '72px sans-serif';
+        cctx.textAlign = 'center';
+        cctx.textBaseline = 'middle';
+        cctx.fillText(d.emoji, d.x, d.y);
+      });
+
+      if (state.border) {
+        const outline = document.createElement('canvas');
+        outline.width = 512; outline.height = 512;
+        const octx = outline.getContext('2d');
+        octx.drawImage(contentCanvas, 0, 0);
+        octx.globalCompositeOperation = 'source-in';
+        octx.fillStyle = '#ffffff';
+        octx.fillRect(0, 0, 512, 512);
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.45)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 5;
+        const r = 9;
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+          ctx.drawImage(outline, Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.restore();
+      }
+
+      ctx.drawImage(contentCanvas, 0, 0);
+      document.getElementById('simImg').src = canvas.toDataURL('image/png');
+    }
+
+    // --- CANVAS EVENTS ---
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      return {
+        x: (pt.clientX - rect.left) * (512 / rect.width),
+        y: (pt.clientY - rect.top) * (512 / rect.height)
+      };
+    }
+
+    const startDrag = (e) => {
+      const p = getCanvasPos(e);
+      for (let i = state.decors.length - 1; i >= 0; i--) {
+        if (Math.hypot(p.x - state.decors[i].x, p.y - state.decors[i].y) < 48) {
+          state.draggingIdx = i;
+          return;
+        }
+      }
+    };
+    const moveDrag = (e) => {
+      if (state.draggingIdx < 0) return;
+      e.preventDefault();
+      const p = getCanvasPos(e);
+      state.decors[state.draggingIdx].x = p.x;
+      state.decors[state.draggingIdx].y = p.y;
+      renderSticker();
+    };
+    const endDrag = () => { state.draggingIdx = -1; };
+
+    canvas.addEventListener('mousedown', startDrag);
+    canvas.addEventListener('mousemove', moveDrag);
+    window.addEventListener('mouseup', endDrag);
+    canvas.addEventListener('touchstart', startDrag, { passive: false });
+    canvas.addEventListener('touchmove', moveDrag, { passive: false });
+    window.addEventListener('touchend', endDrag);
+
+    document.getElementById('imgInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => { state.img = img; renderSticker(); showToast('Imagen cargada'); };
+      img.src = URL.createObjectURL(file);
+    });
+
+    document.getElementById('clearImgBtn').addEventListener('click', () => {
+      state.img = null;
+      renderSticker();
+    });
+
+    document.querySelectorAll('#templateBar button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.img = null;
+        state.templateEmoji = btn.dataset.tpl;
+        renderSticker();
+      });
+    });
+
+    document.querySelectorAll('[data-shape]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-shape]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.shape = btn.dataset.shape;
+        renderSticker();
+      });
+    });
+
+    document.getElementById('borderToggle').addEventListener('change', (e) => {
+      state.border = e.target.checked;
+      renderSticker();
+    });
+
+    document.getElementById('zoomRange').addEventListener('input', (e) => {
+      state.zoom = e.target.value / 100;
+      document.getElementById('zoomVal').textContent = e.target.value;
+      renderSticker();
+    });
+
+    document.getElementById('topText').addEventListener('input', (e) => { state.topText = e.target.value; renderSticker(); });
+    document.getElementById('bottomText').addEventListener('input', (e) => { state.bottomText = e.target.value; renderSticker(); });
+
+    document.querySelectorAll('#decorBar [data-add]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.decors.push({ emoji: btn.dataset.add, x: 140 + Math.random() * 230, y: 140 + Math.random() * 230 });
+        renderSticker();
+      });
+    });
+    document.getElementById('clearDecorBtn').addEventListener('click', () => { state.decors = []; renderSticker(); });
+
+    // --- AUDIO ENGINE ---
+    function drawWaveform() {
+      wctx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+      if (!state.audioBuffer) return;
+      const data = state.audioBuffer.getChannelData(0);
+      const step = Math.ceil(data.length / waveCanvas.width);
+      const amp = waveCanvas.height / 2;
+
+      const sX = (state.trimStartPct / 100) * waveCanvas.width;
+      const eX = (state.trimEndPct / 100) * waveCanvas.width;
+
+      wctx.fillStyle = 'rgba(0, 168, 132, 0.18)';
+      wctx.fillRect(sX, 0, Math.max(2, eX - sX), waveCanvas.height);
+
+      wctx.strokeStyle = '#00a884';
+      wctx.lineWidth = 1.5;
+      wctx.beginPath();
+      for (let i = 0; i < waveCanvas.width; i++) {
+        let min = 1, max = -1;
+        for (let j = 0; j < step; j++) {
+          const v = data[(i * step) + j] || 0;
+          if (v < min) min = v;
+          if (v > max) max = v;
+        }
+        wctx.moveTo(i, (1 + min) * amp);
+        wctx.lineTo(i, (1 + max) * amp);
+      }
+      wctx.stroke();
+
+      const dur = state.audioBuffer.duration;
+      document.getElementById('trimStartVal').textContent = (dur * state.trimStartPct / 100).toFixed(1);
+      document.getElementById('trimEndVal').textContent = (dur * state.trimEndPct / 100).toFixed(1);
+    }
+
+    function setAudioBuffer(buf, label) {
+      state.audioBuffer = buf;
+      state.trimStartPct = 0;
+      state.trimEndPct = 100;
+      document.getElementById('trimStart').value = 0;
+      document.getElementById('trimEnd').value = 100;
+      document.getElementById('audioStatus').textContent = `Audio activo: ${label} (${buf.duration.toFixed(1)}s)`;
+      drawWaveform();
+    }
+
+    function stopAudio() {
+      if (state.activeSource) {
+        try { state.activeSource.stop(); } catch (_) {}
+        state.activeSource = null;
+      }
+      document.getElementById('simBox').classList.remove('playing');
+    }
+
+    function playTrimmedAudio() {
+      if (!state.audioBuffer) { showToast('Primero graba o elige un efecto'); return; }
+      stopAudio();
+      const ac = getAudioCtx();
+      const src = ac.createBufferSource();
+      const gain = ac.createGain();
+      gain.gain.value = state.volume;
+      src.buffer = state.audioBuffer;
+      src.connect(gain);
+      gain.connect(ac.destination);
+
+      const dur = state.audioBuffer.duration;
+      const start = dur * (state.trimStartPct / 100);
+      const end = dur * (state.trimEndPct / 100);
+      const playDur = Math.max(0.1, end - start);
+
+      src.start(0, start, playDur);
+      state.activeSource = src;
+      document.getElementById('simBox').classList.add('playing');
+      src.onended = () => {
+        document.getElementById('simBox').classList.remove('playing');
+        state.activeSource = null;
+      };
+    }
+
+    // Synthesize 6 SFX using OfflineAudioContext
+    async function generateSfx(type) {
+      const sr = 44100;
+      const durations = { tada: 1.2, boing: 0.7, badum: 1.1, sad: 1.8, horn: 1.0, pop: 0.3 };
+      const dur = durations[type] || 1.0;
+      const off = new OfflineAudioContext(1, Math.floor(sr * dur), sr);
+
+      const note = (freq, start, len, wave = 'triangle', gainPeak = 0.5, endFreq = null) => {
+        const osc = off.createOscillator();
+        const g = off.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, start);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, start + len);
+        g.gain.setValueAtTime(0.001, start);
+        g.gain.linearRampToValueAtTime(gainPeak, start + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, start + len);
+        osc.connect(g); g.connect(off.destination);
+        osc.start(start); osc.stop(start + len);
+      };
+
+      if (type === 'tada') {
+        note(523.25, 0.0, 0.25, 'triangle', 0.4);
+        note(659.25, 0.15, 0.25, 'triangle', 0.4);
+        note(783.99, 0.30, 0.85, 'sawtooth', 0.3);
+        note(1046.5, 0.30, 0.85, 'triangle', 0.4);
+      } else if (type === 'boing') {
+        note(150, 0.0, 0.65, 'sine', 0.7, 620);
+      } else if (type === 'badum') {
+        note(130, 0.0, 0.18, 'sine', 0.8, 55);
+        note(110, 0.22, 0.2, 'sine', 0.8, 45);
+        // cymbal noise
+        const buf = off.createBuffer(1, sr * 0.6, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.18));
+        const ns = off.createBufferSource();
+        ns.buffer = buf;
+        const g = off.createGain(); g.gain.value = 0.35;
+        ns.connect(g); g.connect(off.destination);
+        ns.start(0.45);
+      } else if (type === 'sad') {
+        note(311.13, 0.0, 0.4, 'sawtooth', 0.25);
+        note(293.66, 0.42, 0.4, 'sawtooth', 0.25);
+        note(277.18, 0.84, 0.4, 'sawtooth', 0.25);
+        note(261.63, 1.26, 0.52, 'sawtooth', 0.28, 240);
+      } else if (type === 'horn') {
+        note(440, 0.0, 0.95, 'sawtooth', 0.28);
+        note(554.37, 0.0, 0.95, 'sawtooth', 0.22);
+      } else if (type === 'pop') {
+        note(220, 0.0, 0.14, 'sine', 0.7, 880);
+      }
+
+      const rendered = await off.startRendering();
+      setAudioBuffer(rendered, `Efecto ${type}`);
+      playTrimmedAudio();
+    }
+
+    document.querySelectorAll('#sfxBar button').forEach(btn => {
+      btn.addEventListener('click', () => generateSfx(btn.dataset.sfx));
+    });
+
+    // Recording
+    document.getElementById('recBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('recBtn');
+      if (state.isRecording) {
+        state.mediaRecorder.stop();
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.recChunks = [];
+        state.mediaRecorder = new MediaRecorder(stream);
+        state.mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) state.recChunks.push(e.data); };
+        state.mediaRecorder.onstop = async () => {
+          state.isRecording = false;
+          btn.textContent = '⏺️ Grabar voz (máx. 10s)';
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(state.recChunks, { type: state.mediaRecorder.mimeType || 'audio/webm' });
+          const arr = await blob.arrayBuffer();
+          const buf = await getAudioCtx().decodeAudioData(arr);
+          setAudioBuffer(buf, 'Grabación de voz');
+          showToast('Grabación lista');
+        };
+        state.mediaRecorder.start();
+        state.isRecording = true;
+        btn.textContent = '⏹️ Detener grabación...';
+        setTimeout(() => { if (state.isRecording) state.mediaRecorder.stop(); }, 10000);
+      } catch (err) {
+        showToast('Permiso de micrófono denegado o no disponible');
+      }
+    });
+
+    document.getElementById('audioInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const arr = await file.arrayBuffer();
+        const buf = await getAudioCtx().decodeAudioData(arr);
+        setAudioBuffer(buf, file.name);
+        showToast('Audio importado');
+      } catch {
+        showToast('No se pudo leer este formato de audio');
+      }
+    });
+
+    document.getElementById('trimStart').addEventListener('input', (e) => {
+      state.trimStartPct = Math.min(Number(e.target.value), state.trimEndPct - 5);
+      e.target.value = state.trimStartPct;
+      drawWaveform();
+    });
+    document.getElementById('trimEnd').addEventListener('input', (e) => {
+      state.trimEndPct = Math.max(Number(e.target.value), state.trimStartPct + 5);
+      e.target.value = state.trimEndPct;
+      drawWaveform();
+    });
+    document.getElementById('volRange').addEventListener('input', (e) => {
+      state.volume = e.target.value / 100;
+      document.getElementById('volVal').textContent = e.target.value;
+    });
+
+    document.getElementById('playAudioBtn').addEventListener('click', playTrimmedAudio);
+    document.getElementById('stopAudioBtn').addEventListener('click', stopAudio);
+    document.getElementById('simSticker').addEventListener('click', playTrimmedAudio);
+
+    // --- NATIVE CAPACITOR + WEB EXPORT HELPER ---
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function saveOrShareBlob(blob, filename) {
+      const cap = window.Capacitor;
+      if (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
+        try {
+          const base64 = await blobToBase64(blob);
+          const res = await cap.Plugins.Filesystem.writeFile({
+            path: filename,
+            data: base64,
+            directory: 'CACHE'
+          });
+          await cap.Plugins.Share.share({
+            title: 'SoundStick Studio',
+            text: 'Sticker creado con SoundStick Studio',
+            url: res.uri,
+            dialogTitle: 'Compartir o guardar archivo'
+          });
+          showToast('Listo para compartir');
+          return;
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      showToast(`Descargado: ${filename}`);
+    }
+
+    // Export WEBP
+    document.getElementById('exportWebpBtn').addEventListener('click', () => {
+      canvas.toBlob((blob) => {
+        if (!blob) return showToast('Error generando WebP');
+        saveOrShareBlob(blob, 'soundstick-sticker.webp');
+      }, 'image/webp', 0.92);
+    });
+
+    // Encode trimmed AudioBuffer to WAV PCM 16-bit
+    function audioBufferToWav(buffer, startPct, endPct, vol) {
+      const sr = buffer.sampleRate;
+      const startSample = Math.floor(buffer.length * (startPct / 100));
+      const endSample = Math.floor(buffer.length * (endPct / 100));
+      const len = Math.max(1, endSample - startSample);
+      const data = buffer.getChannelData(0);
+
+      const ab = new ArrayBuffer(44 + len * 2);
+      const view = new DataView(ab);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + len * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sr, true);
+      view.setUint32(28, sr * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, len * 2, true);
+
+      let offset = 44;
+      for (let i = startSample; i < endSample; i++) {
+        let s = Math.max(-1, Math.min(1, (data[i] || 0) * vol));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        offset += 2;
+      }
+      return new Blob([ab], { type: 'audio/wav' });
+    }
+
+    document.getElementById('exportWavBtn').addEventListener('click', () => {
+      if (!state.audioBuffer) return showToast('Primero graba o elige un audio');
+      const wav = audioBufferToWav(state.audioBuffer, state.trimStartPct, state.trimEndPct, state.volume);
+      saveOrShareBlob(wav, 'soundstick-audio.wav');
+    });
+
+    // Export WEBM (canvas + audio up to 5s)
+    document.getElementById('exportWebmBtn').addEventListener('click', async () => {
+      if (!state.audioBuffer) return showToast('Primero graba o elige un audio');
+      try {
+        const ac = getAudioCtx();
+        const dest = ac.createMediaStreamDestination();
+        const src = ac.createBufferSource();
+        const gain = ac.createGain();
+        gain.gain.value = state.volume;
+        src.buffer = state.audioBuffer;
+        src.connect(gain);
+        gain.connect(dest);
+
+        const videoStream = canvas.captureStream(24);
+        const combined = new MediaStream([...videoStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+        const rec = new MediaRecorder(combined, { mimeType: 'video/webm' });
+        const chunks = [];
+        rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+        rec.onstop = () => {
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          saveOrShareBlob(blob, 'soundstick-video.webm');
+        };
+
+        const dur = state.audioBuffer.duration;
+        const start = dur * (state.trimStartPct / 100);
+        const end = dur * (state.trimEndPct / 100);
+        const playDur = Math.min(5, Math.max(0.3, end - start));
+
+        rec.start();
+        src.start(0, start, playDur);
+        showToast('Renderizando video...');
+        setTimeout(() => { if (rec.state !== 'inactive') rec.stop(); }, playDur * 1000 + 150);
+      } catch (e) {
+        showToast('Tu navegador/WebView no soporta grabación WebM');
+      }
+    });
+
+    // Session gallery
+    document.getElementById('saveSessionBtn').addEventListener('click', () => {
+      const dataUrl = canvas.toDataURL('image/png');
+      const item = { img: dataUrl, audio: state.audioBuffer };
+      state.sessionItems.unshift(item);
+      const gal = document.getElementById('gallery');
+      gal.innerHTML = '';
+      state.sessionItems.forEach((it) => {
+        const div = document.createElement('div');
+        div.className = 'gallery-item';
+        div.innerHTML = `<img src="${it.img}" />`;
+        div.onclick = () => {
+          if (it.audio) { setAudioBuffer(it.audio, 'Guardado'); playTrimmedAudio(); }
+        };
+        gal.appendChild(div);
+      });
+      showToast('Guardado en la galería');
+    });
+
+    renderSticker();
+  </script>
+</body>
+</html>
